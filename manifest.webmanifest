@@ -1,0 +1,17 @@
+{
+  "name": "Латай-Беги",
+  "short_name": "Латай-Беги",
+  "description": "Браузерная игра-раннер: человечек бежит сам, а вы поворачиваете фигуры и латаете ими ямы.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#12100d",
+  "theme_color": "#12100d",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "assets/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "assets/og.png", "sizes": "1200x630", "type": "image/png" }
+  ]
+}

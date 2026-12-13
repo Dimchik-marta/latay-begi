@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dimchik-marta.github.io/latay-begi/sitemap.xml
