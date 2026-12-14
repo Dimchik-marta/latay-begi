@@ -88,6 +88,7 @@
     <div class="hud" id="hud">
       <div class="hud-left">
         <div class="level-chip"><span>Уровень</span><b id="hudLevel">1</b></div>
+        <div class="diff-chip" id="hudDiff">Средний</div>
         <div class="bar"><i id="hudBar"></i></div>
       </div>
       <div class="hud-mid">
@@ -113,21 +114,30 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <div class="tip" id="tip" role="status" aria-live="polite"></div>
-    <button class="secret-star" id="secretStar" type="button" title="Секрет" aria-label="Секретная кнопка">★</button>
+    <button class="secret-star" id="secretStar" type="button" aria-label="Кнопка">★</button>
 
     <div class="overlay show" id="ovMenu">
       <div class="panel menu-panel">
         <div class="brand">
           <span>ЛАТАЙ</span><span class="dash">—</span><span class="accent">БЕГИ</span>
         </div>
-        <p class="tagline">Бегун бежит сам. Выбирай фигуру в лотке над головой, поворачивай её тапом и перетаскивай в яму — чтобы он не упал.</p>
+        <p class="tagline">Бегун бежит сам. Выбирай фигуру в лотке над головой, поворачивай её и перетаскивай в яму — чтобы он не упал.</p>
+        <div class="diff" id="diffRow" role="group" aria-label="Режим сложности">
+          <button class="diff-btn" type="button" data-diff="easy" aria-pressed="false">Лёгкий</button>
+          <button class="diff-btn" type="button" data-diff="normal" aria-pressed="true">Средний</button>
+          <button class="diff-btn" type="button" data-diff="hard" aria-pressed="false">Сложный</button>
+        </div>
+        <p class="muted diff-note" id="diffNote"></p>
         <div class="menu-actions">
           <button class="btn big" id="btnPlay" type="button">Играть</button>
           <div class="row">
             <button class="btn ghost" id="btnLevels" type="button">Уровни</button>
             <button class="btn ghost" id="btnHow" type="button">Как играть</button>
           </div>
-          <button class="btn ghost btn-small" id="btnExitMenu" type="button">Выход</button>
+          <div class="row">
+            <button class="btn ghost" id="btnKeys" type="button">Управление</button>
+            <button class="btn ghost" id="btnExitMenu" type="button">Выход</button>
+          </div>
         </div>
         <div class="menu-foot">
           <span id="menuBest">Рекорд: —</span>
@@ -144,10 +154,28 @@
 
         <div class="howto" id="howto" hidden>
           <div class="howto-item"><span class="num">1</span><div><b>Бегун бежит сам.</b> Управлять бегом не нужно — только фигурами.</div></div>
-          <div class="howto-item"><span class="num">2</span><div><b>Выбери фигуру в лотке</b> над головой: на уровне их 3, 4, 5… в зависимости от сложности.</div></div>
-          <div class="howto-item"><span class="num">3</span><div><b>Тап по фигуре</b> (или <kbd>пробел</kbd>) — поворот на 90°.</div></div>
-          <div class="howto-item"><span class="num">4</span><div><b>Перетащи фигуру в яму.</b> Совпал контур — яма залатана, бегун бежит дальше.</div></div>
+          <div class="howto-item"><span class="num">2</span><div><b>Выбери фигуру в лотке</b> над головой: тапом, стрелками <kbd>←</kbd> <kbd>→</kbd> или клавишами <kbd>1</kbd>–<kbd>9</kbd>.</div></div>
+          <div class="howto-item"><span class="num">3</span><div><b>Поверни фигуру на 90°</b>: короткий тап по ней или <kbd>пробел</kbd>.</div></div>
+          <div class="howto-item"><span class="num">4</span><div><b>Установи фигуру в яму</b>: перетащи её или нажми <kbd>Enter</kbd>. Совпал контур — яма залатана, бегун бежит дальше.</div></div>
           <div class="howto-item"><span class="num">5</span><div><b>Не успел — упал.</b> Уровень начнётся заново, а открытые уровни останутся.</div></div>
+          <div class="howto-item"><span class="num">6</span><div><b>Клавиши можно сменить</b> в разделе «Управление» — назначь те, что удобны.</div></div>
+        </div>
+
+        <div class="keys" id="keysWrap" hidden>
+          <div class="keys-head">
+            <span>Клавиши управления</span>
+            <span class="muted">Нажми на клавишу и введи новую</span>
+          </div>
+          <div class="keys-list">
+            <div class="keys-row"><span>Поворот фигуры на 90°</span><button class="key-btn" type="button" data-act="rotate">Пробел</button></div>
+            <div class="keys-row"><span>Выбрать фигуру влево</span><button class="key-btn" type="button" data-act="prev">←</button></div>
+            <div class="keys-row"><span>Выбрать фигуру вправо</span><button class="key-btn" type="button" data-act="next">→</button></div>
+            <div class="keys-row"><span>Установить фигуру в яму</span><button class="key-btn" type="button" data-act="place">Enter</button></div>
+          </div>
+          <div class="keys-foot">
+            <button class="btn ghost btn-small" id="btnKeysReset" type="button">Сбросить по умолчанию</button>
+          </div>
+          <p class="muted">Мышь и палец работают как раньше: тап — поворот, перетаскивание — установка. Пауза — <kbd>Esc</kbd> или <kbd>P</kbd>.</p>
         </div>
       </div>
     </div>
@@ -186,7 +214,7 @@
         <div class="big-emoji">🎉</div>
         <h2>ФИНИШ!</h2>
         <p class="result" id="finResult">50 уровней пройдено</p>
-        <p class="muted">Ты провёл бегуна через все ямы. Где-то здесь спрятана секретная кнопка…</p>
+        <p class="muted">Ты провёл бегуна через все ямы. Попробуй другие режимы сложности!</p>
         <div class="menu-actions">
           <button class="btn big" id="btnPlayAgain" type="button">Играть снова</button>
           <div class="row">
@@ -223,7 +251,8 @@
   <section class="info-hero">
     <p class="eyebrow">Браузерная игра · раннер · головоломка</p>
     <h1>Латай-Беги — игра, где ямы латают фигурами</h1>
-    <p class="lead">Человечек бежит сам и не умеет прыгать. Впереди — ямы необычной формы: полукруг, треугольник, квадрат, трапеция, буква Г и другие. Над головой бегуна — лоток с фигурами-заплатками: выбери подходящую, поверни её тапом и перетащи в яму. Совпало — бегун пробежит дальше, не совпало — упадёт.</p>
+    <p class="lead">Человечек бежит сам и не умеет прыгать. Впереди — ямы необычной формы: полукруг, треугольник, квадрат, трапеция, буква Г и другие. Над головой бегуна — лоток с фигурами-заплатками: выбери подходящую, поверни её и перетащи в яму. Совпало — бегун пробежит дальше, не совпало — упадёт.</p>
+    <p class="lead">Три режима сложности — <b>Лёгкий</b>, <b>Средний</b> и <b>Сложный</b>: выбирай тот, где скорость роста и количество фигур в лотке тебе по силам.</p>
     <p class="cta-line"><a class="text-link" href="./" id="playLink">Играть сейчас</a> — бесплатно, без установки и регистрации.</p>
   </section>
 
@@ -236,21 +265,35 @@
       </article>
       <article class="card">
         <h3>2. Выбери фигуру из лотка</h3>
-        <p>Над бегуном висит набор фигур: на лёгких уровнях 3 вида, дальше 4, 5, 6 и 7. Подходящую к следующей яме выбираешь сам.</p>
+        <p>Над бегуном висит набор фигур: на лёгких уровнях 3, дальше 4, 5, 6 и 7. Подходящую к следующей яме выбираешь сам — тапом, стрелками <kbd>←</kbd> <kbd>→</kbd> или клавишами <kbd>1</kbd>–<kbd>9</kbd>.</p>
       </article>
       <article class="card">
         <h3>3. Тап — поворот на 90°</h3>
         <p>Короткий тап по фигуре или <kbd>Пробел</kbd> поворачивает её на четверть оборота. С 20 уровня фигуры стартуют повёрнутыми.</p>
       </article>
       <article class="card">
-        <h3>4. Перетащи фигуру в яму</h3>
-        <p>Схвати фигуру и брось её в яму. Если контур совпал — появится заплатка и бегун пробежит по ней. Не совпал — фигура вернётся в лоток, а яма останется открытой.</p>
+        <h3>4. Установи фигуру в яму</h3>
+        <p>Перетащи фигуру в яму или нажми <kbd>Enter</kbd>. Если контур совпал — появится заплатка и бегун пробежит по ней. Не совпал — фигура вернётся в лоток, а яма останется открытой.</p>
       </article>
       <article class="card">
-        <h3>5. Скорость растёт</h3>
+        <h3>5. Клавиши можно сменить</h3>
+        <p>В меню открой «Управление» и назначь любые удобные клавиши для поворота, выбора и установки. Мышь и палец при этом работают как обычно.</p>
+      </article>
+      <article class="card">
+        <h3>6. Скорость растёт</h3>
         <p>Каждый уровень — чуть быстрее предыдущего, новые формы и всё меньше времени на раздумья. Ошибка не отбрасывает в самое начало: открытые уровни сохраняются.</p>
       </article>
     </div>
+  </section>
+
+  <section>
+    <h2>Режимы сложности</h2>
+    <ul>
+      <li><b>Лёгкий</b> — скорость растёт в 3 раза медленнее, а фигуры всегда стоят правильно: поворачивать их не нужно.</li>
+      <li><b>Средний</b> — скорость растёт в 2 раза медленнее. На уровнях 30–39 в лотке 2 фигуры, 40–49 — 3, на 50 — 4, и их нужно поворачивать.</li>
+      <li><b>Сложный</b> — полная скорость и максимум фигур в лотке. Таблица ниже описывает именно его.</li>
+    </ul>
+    <p>Расстояние между ямами во всех режимах одинаковое по времени, а прогресс сохраняется отдельно для каждого режима.</p>
   </section>
 
   <section>
@@ -265,7 +308,7 @@
           <tr><td>20–29</td><td>5</td><td>Добавляется форма буквой Г, а фигуры в лотке начинают появляться повёрнутыми — пора тапать.</td></tr>
           <tr><td>30–39</td><td>5</td><td>Сложные формы: буква Г, Т, зигзаг, плюс и арка.</td></tr>
           <tr><td>40–49</td><td>6</td><td>Сложные формы плюс четверть круга, и все фигуры повёрнуты.</td></tr>
-          <tr><td>50</td><td>7</td><td>Финальный уровень с косой формой. В конце — финиш, салют и секретная кнопка.</td></tr>
+          <tr><td>50</td><td>7</td><td>Финальный уровень с косой формой. В конце — финиш и салют.</td></tr>
         </tbody>
       </table>
     </div>
@@ -275,7 +318,7 @@
     <h2>Частые вопросы</h2>
     <details>
       <summary>Как играть в Латай-Беги?</summary>
-      <p>Человечек бежит сам. Над его головой — лоток с фигурами: 3, 4, 5 или больше в зависимости от уровня. Игрок выбирает подходящую фигуру, тапом поворачивает её на 90 градусов, если нужно, и перетаскивает в яму. Если форма совпала — яма залатана, и бегун бежит дальше.</p>
+      <p>Человечек бежит сам. Над его головой — лоток с фигурами: 3, 4, 5 или больше в зависимости от уровня и режима сложности. Игрок выбирает подходящую фигуру тапом или стрелками, тапом или пробелом поворачивает её на 90 градусов, если нужно, и перетаскивает в яму или устанавливает клавишей Enter. Клавиши можно переназначить в разделе «Управление». Если форма совпала — яма залатана, и бегун бежит дальше.</p>
     </details>
     <details>
       <summary>Сколько уровней в игре?</summary>

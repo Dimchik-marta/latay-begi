@@ -17,6 +17,19 @@
   /* лоток фигур в небе над бегуном */
   const TRAY = { top: 190, h: 96, slotW: 92, gap: 10, piece: 0.56, grab: 0.74 };
 
+  const DEFAULT_KEYS = { rotate: 'Space', prev: 'ArrowLeft', next: 'ArrowRight', place: 'Enter' };
+  let KEYS = Object.assign({}, DEFAULT_KEYS);
+
+  function setKeys(k) {
+    KEYS = Object.assign({}, DEFAULT_KEYS);
+    if (k) {
+      for (const act in DEFAULT_KEYS) {
+        if (typeof k[act] === 'string' && k[act]) KEYS[act] = k[act];
+      }
+    }
+    return Object.assign({}, KEYS);
+  }
+
   const HOOKS = {
     onStart: null,
     onMenu: null,
@@ -82,7 +95,8 @@
       patched: G.patched,
       total: G.pitTotal,
       progress: G.pitTotal ? clamp(G.patched / G.pitTotal, 0, 1) : 0,
-      speed: G.speed
+      speed: G.speed,
+      difficulty: G.cfg ? G.cfg.difficulty : LV.active()
     };
   }
 
@@ -127,9 +141,14 @@
       const j = Math.floor(Math.random() * (i + 1));
       const t = shapes[i]; shapes[i] = shapes[j]; shapes[j] = t;
     }
+    const count = clamp(G.cfg.tray || shapes.length, 1, shapes.length);
     const first = G.pits.length ? G.pits[0].shapeId : null;
-    if (first && shapes.indexOf(first) === -1) shapes[0] = first;
-    G.tray = shapes.map((id, i) => makePiece(id, i));
+    if (first) {
+      const fi = shapes.indexOf(first);
+      if (fi === -1) shapes[0] = first;
+      else if (fi >= count) { shapes[fi] = shapes[0]; shapes[0] = first; }
+    }
+    G.tray = shapes.slice(0, count).map((id, i) => makePiece(id, i));
     G.sel = 0;
     G.drag = null;
   }
@@ -224,7 +243,8 @@
     return pits;
   }
 
-  function start(level) {
+  function start(level, difficulty) {
+    if (difficulty) LV.setActive(difficulty);
     G.level = clamp(Math.round(level) || 1, 1, 50);
     G.cfg = LV.forLevel(G.level);
     G.dist = 0;
@@ -1156,16 +1176,17 @@
   stage.addEventListener('pointercancel', function () { endDrag(true); });
 
   window.addEventListener('keydown', function (e) {
-    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+    if (window.__LBKeyCapture || G.phase !== 'playing' && G.phase !== 'paused') return;
+    if (e.code === KEYS.rotate) {
       if (G.phase === 'playing') {
         e.preventDefault();
         rotatePiece(G.tray[G.sel]);
       }
-    } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+    } else if (e.code === KEYS.prev || e.code === KEYS.next) {
       if (G.phase !== 'playing' || !G.tray.length) return;
       e.preventDefault();
-      G.sel = (G.sel + (e.code === 'ArrowRight' ? 1 : G.tray.length - 1)) % G.tray.length;
-    } else if (e.code === 'Enter' || e.code === 'ArrowDown') {
+      G.sel = (G.sel + (e.code === KEYS.next ? 1 : G.tray.length - 1)) % G.tray.length;
+    } else if (e.code === KEYS.place) {
       if (G.phase !== 'playing') return;
       e.preventDefault();
       quickDrop();
@@ -1230,9 +1251,9 @@
   /* ---------- отладочный интерфейс (для автотестов) ---------- */
 
   const debug = {
-    start(level) { start(level || 1); },
-    sandbox(level) {
-      start(level || 1);
+    start(level, difficulty) { start(level || 1, difficulty); },
+    sandbox(level, difficulty) {
+      start(level || 1, difficulty);
       G.sandbox = true;
       return snapshot();
     },
@@ -1313,6 +1334,7 @@
     start, toMenu, pause, resume,
     restart() { start(G.level); },
     rotate() { return rotatePiece(G.tray[G.sel]); },
+    setKeys, keys() { return Object.assign({}, KEYS); },
     state: snapshot,
     hooks: HOOKS,
     debug,
