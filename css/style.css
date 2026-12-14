@@ -167,10 +167,11 @@ kbd{
 }
 .toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
 
+/* подсказка живёт в небе под HUD — там ничего не мешает читать дорогу */
 .tip{
   position:absolute;
   left:50%;
-  bottom:2.2%;
+  top:15%;
   transform:translate(-50%,8px);
   z-index:6;
   max-width:80%;
