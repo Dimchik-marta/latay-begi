@@ -477,6 +477,19 @@ tbody tr:last-child td{border-bottom:0}
 td:first-child{font-weight:800;white-space:nowrap;color:var(--accent-dark)}
 td:nth-child(2){white-space:nowrap}
 
+/* на телефоне таблица читается лучше стопкой карточек, чем горизонтальной прокруткой */
+@media (max-width:640px){
+  .table-wrap{overflow:visible}
+  table,thead,tbody,tr,td{display:block;width:auto;min-width:0}
+  thead{display:none}
+  tr{padding:12px 4px;border-bottom:1px solid rgba(29,23,18,.12)}
+  tbody tr:last-child{border-bottom:0}
+  td{padding:0 12px;border:0;font-size:14.5px}
+  td:first-child{font-size:16px}
+  td:nth-child(2)::before{content:"Фигур: ";font-weight:400;color:#6b5b4b;font-size:13px}
+  td:nth-child(3){margin-top:.35em;line-height:1.5;color:#4a3d31}
+}
+
 details{
   background:rgba(255,255,255,.55);
   border:2px solid rgba(29,23,18,.14);
