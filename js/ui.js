@@ -515,6 +515,22 @@
   if (portraitMq.addEventListener) portraitMq.addEventListener('change', checkOrientation);
   checkOrientation();
 
+  /* ---------- поддержать проект ---------- */
+
+  function renderSupport() {
+    const links = (C.support || []).filter((l) => l && l.url);
+    if (!links.length) return;
+    const html =
+      '<span class="support-label">Поддержать проект</span>' +
+      '<span class="support-links">' +
+      links.map((l) =>
+        '<a class="support-btn support-' + l.id + '" href="' + l.url + '" target="_blank" rel="noopener noreferrer">' + l.label + '</a>'
+      ).join('') +
+      '</span>';
+    document.querySelectorAll('[data-support]').forEach((el) => { el.innerHTML = html; });
+  }
+  renderSupport();
+
   /* ---------- старт ---------- */
 
   openMenu();

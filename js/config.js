@@ -19,6 +19,12 @@ LB.CONFIG = {
      начнёт вести на неё. Пока пусто: показывается загадка-заглушка. */
   secretGameUrl: '',
 
+  /* Кнопки «Поддержать проект» в меню и на паузе. Без подписок и автосписаний. */
+  support: [
+    { id: 'boosty', label: 'Boosty', url: 'https://boosty.to/dcollaram' },
+    { id: 'cloudtips', label: 'CloudTips', url: 'https://pay.cloudtips.ru/p/d140435e' }
+  ],
+
   colors: {
     skyTop: '#FFF6E6',
     skyMid: '#FFEBCB',
