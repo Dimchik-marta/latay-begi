@@ -8,9 +8,9 @@ LB.CONFIG = {
   runnerX: 252,
   runnerHalf: 16,
 
-  speedBase: 200,
-  speedStep: 3.4,
-  speedMax: 372,
+  speedBase: 190,
+  speedStep: 3.6,
+  speedMax: 366,
   pxPerMeter: 12,
 
   storageKey: 'latay-begi-v1',

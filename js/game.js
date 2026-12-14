@@ -14,6 +14,9 @@
   let scale = 2;
   let skyGrad = null;
 
+  /* лоток фигур в небе над бегуном */
+  const TRAY = { top: 190, h: 96, slotW: 92, gap: 10, piece: 0.56, grab: 0.74 };
+
   const HOOKS = {
     onStart: null,
     onMenu: null,
@@ -32,6 +35,10 @@
     totalPx: 0,
     patched: 0,
     pits: [],
+    pitTotal: 0,
+    tray: [],
+    drag: null,
+    sel: 0,
     nextId: 1,
     speed: 0,
     bgOff: 0,
@@ -44,7 +51,6 @@
     finishT: 0,
     finished: false,
     fwNext: 0,
-    activeId: null,
     sandbox: false
   };
 
@@ -53,6 +59,7 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, k) => a + (b - a) * k;
   const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
   function roundRect(x, y, w, h, r) {
     r = Math.min(r, w / 2, h / 2);
@@ -65,25 +72,7 @@
     ctx.closePath();
   }
 
-  /* яма, к которой сейчас относится фигура: ещё не залатанная и не сорвавшаяся */
-  function activePit() {
-    for (const p of G.pits) if (p.state === 'open') return p;
-    for (const p of G.pits) if (p.state === 'flying') return p;
-    return null;
-  }
-
-  /* ближайшая яма, которая ещё ждёт фигуру над головой */
-  function openPit() {
-    for (const p of G.pits) if (p.state === 'open') return p;
-    return null;
-  }
-
-  function piecePos() {
-    return { x: C.runnerX, y: C.groundY - 128 };
-  }
-
   function snapshot() {
-    const a = activePit();
     return {
       phase: G.phase,
       level: G.level,
@@ -91,11 +80,122 @@
       name: G.cfg ? G.cfg.name : '',
       meters: Math.round(G.totalPx / C.pxPerMeter),
       patched: G.patched,
-      progress: G.cfg ? clamp(G.dist / G.cfg.target, 0, 1) : 0,
-      active: a ? a.shapeId : null,
-      steps: a ? a.steps : 0,
+      total: G.pitTotal,
+      progress: G.pitTotal ? clamp(G.patched / G.pitTotal, 0, 1) : 0,
       speed: G.speed
     };
+  }
+
+  /* ---------- лоток фигур ---------- */
+
+  function trayW() {
+    const k = G.tray.length;
+    return k * TRAY.slotW + Math.max(0, k - 1) * TRAY.gap;
+  }
+
+  function slotCenter(i) {
+    const total = trayW();
+    return {
+      x: (C.W - total) / 2 + i * (TRAY.slotW + TRAY.gap) + TRAY.slotW / 2,
+      y: TRAY.top + TRAY.h / 2
+    };
+  }
+
+  function makePiece(shapeId, slot) {
+    const steps = G.cfg.rotated ? Math.floor(Math.random() * 4) : 0;
+    const c = slotCenter(slot);
+    return {
+      shapeId,
+      slot,
+      steps,
+      angle: steps * Math.PI / 2 - 0.5,
+      angleTarget: steps * Math.PI / 2,
+      state: 'ready',
+      x: c.x,
+      y: c.y,
+      intro: 0.3,
+      cool: 0,
+      rt: 0,
+      fromX: 0,
+      fromY: 0
+    };
+  }
+
+  function buildTray() {
+    const shapes = G.cfg.shapes.slice();
+    for (let i = shapes.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = shapes[i]; shapes[i] = shapes[j]; shapes[j] = t;
+    }
+    const first = G.pits.length ? G.pits[0].shapeId : null;
+    if (first && shapes.indexOf(first) === -1) shapes[0] = first;
+    G.tray = shapes.map((id, i) => makePiece(id, i));
+    G.sel = 0;
+    G.drag = null;
+  }
+
+  /* какие формы понадобятся в ближайших ямах */
+  function neededShapes() {
+    const out = [];
+    for (const p of G.pits) {
+      if (p.state !== 'open') continue;
+      if (p.x + p.w < C.runnerX - 40) continue;
+      out.push(p.shapeId);
+      if (out.length >= 2) break;
+    }
+    return out;
+  }
+
+  function refillPiece(p, slot) {
+    const need = neededShapes();
+    const others = G.tray.filter(q => q !== p).map(q => q.shapeId);
+    const missing = need.find(id => others.indexOf(id) === -1);
+    p.shapeId = missing || pick(G.cfg.shapes);
+    p.slot = slot;
+    p.steps = G.cfg.rotated ? Math.floor(Math.random() * 4) : 0;
+    p.angleTarget = p.steps * Math.PI / 2;
+    p.angle = p.angleTarget - 0.55;
+    p.state = 'ready';
+    p.intro = 0.3;
+    const c = slotCenter(slot);
+    p.x = c.x;
+    p.y = c.y;
+  }
+
+  function updateTray(dt) {
+    for (let i = 0; i < G.tray.length; i++) {
+      const p = G.tray[i];
+      const c = slotCenter(i);
+      if (p.intro > 0) p.intro = Math.max(0, p.intro - dt);
+
+      if (Math.abs(p.angleTarget - p.angle) > 0.002) {
+        p.angle += (p.angleTarget - p.angle) * Math.min(1, dt * 16);
+      } else {
+        p.angle = p.angleTarget;
+      }
+
+      if (p.state === 'reject') {
+        p.rt = Math.min(1, p.rt + dt / 0.3);
+        const k = 1 - Math.pow(1 - p.rt, 3);
+        p.x = lerp(p.fromX, c.x, k);
+        p.y = lerp(p.fromY, c.y, k) - Math.sin(k * Math.PI) * 46;
+        if (p.rt >= 1) p.state = 'ready';
+      } else if (p.state === 'empty') {
+        p.cool -= dt;
+        if (p.cool <= 0) refillPiece(p, i);
+      } else if (p.state === 'ready') {
+        p.x = c.x;
+        p.y = c.y;
+      }
+    }
+  }
+
+  function rotatePiece(p) {
+    if (!p || p.state !== 'ready') return false;
+    p.steps = (p.steps + 1) % 4;
+    p.angleTarget += Math.PI / 2;
+    AU.play('rotate');
+    return true;
   }
 
   /* ---------- запуск и уровни ---------- */
@@ -104,28 +204,21 @@
     const pits = [];
     let prev = null;
     for (let i = 0; i < cfg.pits; i++) {
-      let id = cfg.shapes[Math.floor(Math.random() * cfg.shapes.length)];
+      let id = pick(cfg.shapes);
       if (cfg.shapes.length > 1 && id === prev) {
         id = cfg.shapes[(cfg.shapes.indexOf(id) + 1) % cfg.shapes.length];
       }
       prev = id;
       const d = SH.get(id);
-      const steps = cfg.rotated ? 1 + Math.floor(Math.random() * 3) : 0;
       pits.push({
         id: G.nextId++,
         shapeId: id,
         w: d.w,
         h: d.h,
-        x: C.W + 150 + i * cfg.spacing,
-        steps,
-        angle: steps * Math.PI / 2 - 0.55,
-        angleTarget: steps * Math.PI / 2,
+        x: C.W + 200 + i * cfg.spacing,
         state: 'open',
-        intro: 0,
         reject: 0,
-        t: 0,
-        fx: 0,
-        fy: 0
+        pop: 0
       });
     }
     return pits;
@@ -138,6 +231,7 @@
     G.totalPx = 0;
     G.patched = 0;
     G.pits = buildPits(G.cfg);
+    G.pitTotal = G.pits.length;
     G.particles.length = 0;
     G.ripples.length = 0;
     G.fall = null;
@@ -145,9 +239,9 @@
     G.speed = G.cfg.speed;
     G.finishT = 0;
     G.finished = false;
-    G.activeId = null;
     G.sandbox = false;
     G.phase = 'playing';
+    buildTray();
     AU.init();
     if (HOOKS.onStart) HOOKS.onStart(snapshot());
     pushHud(true);
@@ -156,14 +250,16 @@
   function toMenu() {
     G.phase = 'menu';
     G.pits = [];
+    G.tray = [];
+    G.drag = null;
     G.particles.length = 0;
     G.ripples.length = 0;
     G.fall = null;
     G.dist = 0;
     G.totalPx = 0;
     G.patched = 0;
+    G.pitTotal = 0;
     G.speed = 0;
-    G.activeId = null;
     if (HOOKS.onMenu) HOOKS.onMenu();
   }
 
@@ -173,7 +269,10 @@
     G.cfg = LV.forLevel(G.level);
     G.dist = 0;
     G.pits = buildPits(G.cfg);
-    G.activeId = null;
+    G.pitTotal = G.pits.length;
+    G.patched = 0;
+    buildTray();
+    G.speed = G.cfg.speed;
     AU.play('level');
     burst(C.runnerX, C.groundY - 30, 18, C.colors.sun, 1.5);
     if (HOOKS.onLevel) HOOKS.onLevel(snapshot());
@@ -185,87 +284,106 @@
     G.finished = false;
     G.fwNext = 0.45;
     G.pits = [];
+    G.tray = [];
+    G.drag = null;
     AU.play('finish');
   }
 
   /* ---------- механика ---------- */
 
-  function rotateActive() {
-    if (G.phase !== 'playing') return null;
-    const p = activePit();
-    if (!p) return null;
-    p.steps = (p.steps + 1) % 4;
-    p.angleTarget += Math.PI / 2;
-    AU.play('rotate');
-    return p;
+  function toCanvas(e) {
+    const r = stage.getBoundingClientRect();
+    return {
+      x: (e.clientX - r.left) * C.W / r.width,
+      y: (e.clientY - r.top) * C.H / r.height
+    };
   }
 
-  function launch(p) {
-    const from = piecePos();
-    p.state = 'flying';
-    p.t = 0;
-    p.fromX = from.x;
-    p.fromY = from.y;
-    p.toX = p.x + p.w / 2;
-    p.toY = C.groundY + p.h / 2;
-    p.fx = p.fromX;
-    p.fy = p.fromY;
-    AU.play('drop');
+  function trayHit(pt) {
+    for (let i = G.tray.length - 1; i >= 0; i--) {
+      if (G.tray[i].state !== 'ready') continue;
+      const c = slotCenter(i);
+      if (Math.abs(pt.x - c.x) <= TRAY.slotW / 2 && Math.abs(pt.y - c.y) <= TRAY.h / 2 + 6) return i;
+    }
+    return -1;
   }
 
-  function land(p) {
-    /* форма проверяется в момент касания дна — успеть повернуть можно до этого */
-    p.fits = SH.fits(p.steps, p.shapeId);
-    if (p.fits) {
-      p.state = 'filled';
+  /* яма под точкой сброса: ниже лотка и рядом по горизонтали */
+  function pitAt(x, y) {
+    if (y < C.groundY - 130) return null;
+    let best = null;
+    let bd = Infinity;
+    for (const p of G.pits) {
+      if (p.state !== 'open') continue;
+      const d = Math.abs(x - (p.x + p.w / 2));
+      if (d <= p.w / 2 + 74 && d < bd) { bd = d; best = p; }
+    }
+    return best;
+  }
+
+  function placePiece(p, pit) {
+    if (pit.shapeId === p.shapeId && SH.fits(p.steps, p.shapeId)) {
+      pit.state = 'filled';
+      pit.pop = 0.32;
       G.patched++;
       AU.play('patch');
-      burst(p.toX, C.groundY + p.h * 0.3, 12, C.colors.pieceLight, 1.1);
-      G.shake = Math.max(G.shake, 0.16);
-    } else {
-      p.state = 'failed';
-      p.reject = 0.45;
-      AU.play('wrong');
-      burst(p.toX, C.groundY + p.h * 0.45, 10, C.colors.pieceDark, 1.3);
-      G.shake = Math.max(G.shake, 0.32);
+      burst(pit.x + pit.w / 2, C.groundY + pit.h * 0.34, 14, C.colors.pieceLight, 1.1);
+      G.shake = Math.max(G.shake, 0.14);
+      p.state = 'empty';
+      p.cool = 0.7;
+      p.intro = 0;
+      return true;
     }
+    pit.reject = 0.5;
+    AU.play('wrong');
+    burst(pit.x + pit.w / 2, C.groundY + pit.h * 0.4, 8, C.colors.pieceDark, 1.2);
+    G.shake = Math.max(G.shake, 0.22);
+    returnPiece(p);
+    return false;
+  }
+
+  function returnPiece(p) {
+    p.state = 'reject';
+    p.rt = 0;
+    p.fromX = p.x;
+    p.fromY = p.y;
+  }
+
+  function quickDrop() {
+    const pit = G.pits.find(q => q.state === 'open' && q.x > C.runnerX);
+    const p = G.tray[G.sel];
+    if (!pit || !p || p.state !== 'ready') return null;
+    return placePiece(p, pit);
   }
 
   function fall(p) {
     G.phase = 'falling';
     G.fall = { t: 0, x: C.runnerX, y: 0, vy: 60, rot: 0, pit: p, done: false };
+    G.drag = null;
+    stage.classList.remove('dragging');
+    for (const q of G.tray) if (q.state === 'drag') q.state = 'ready';
     G.shake = 0.9;
     AU.play('fall');
   }
 
   function updatePits(dt) {
+    for (const p of G.pits) {
+      if (p.reject > 0) p.reject = Math.max(0, p.reject - dt);
+      if (p.pop > 0) p.pop = Math.max(0, p.pop - dt);
+    }
+    if (G.phase !== 'playing') return;
     const front = C.runnerX + C.runnerHalf;
     for (const p of G.pits) {
-      if (p.intro > 0) p.intro = Math.max(0, p.intro - dt);
-      if (p.reject > 0) p.reject = Math.max(0, p.reject - dt);
-
-      if (Math.abs(p.angleTarget - p.angle) > 0.0015) {
-        p.angle += (p.angleTarget - p.angle) * Math.min(1, dt * 18);
-      } else {
-        p.angle = p.angleTarget;
-      }
-
-      if (p.state === 'open' && p.x - front < 240) launch(p);
-
-      if (p.state === 'flying') {
-        p.t += dt;
-        const k = Math.min(1, p.t / 0.42);
-        p.toX = p.x + p.w / 2; // яма едет навстречу — цель полёта держим на ней
-        p.fx = lerp(p.fromX, p.toX, k);
-        p.fy = lerp(p.fromY, p.toY, k) - Math.sin(k * Math.PI) * 70;
-        if (k >= 1) land(p);
-      }
-
-      if (p.state !== 'filled' && p.x <= front && p.x + p.w > front - 90) {
-        fall(p);
-        break;
-      }
+      if (p.state === 'open' && p.x <= front) { fall(p); return; }
     }
+  }
+
+  function levelDone() {
+    if (G.sandbox || !G.pits.length) return;
+    const last = G.pits[G.pits.length - 1];
+    if (last.x + last.w > C.runnerX - 40) return;
+    if (!G.pits.every(p => p.state === 'filled')) return;
+    levelUp();
   }
 
   /* ---------- частицы ---------- */
@@ -362,16 +480,9 @@
       }
 
       for (const p of G.pits) p.x -= move;
+      updateTray(dt);
       updatePits(dt);
-
-      const act = openPit();
-      if (act && act.id !== G.activeId) {
-        G.activeId = act.id;
-        act.intro = 0.34;
-      }
-      if (!act) G.activeId = null;
-
-      if (G.phase === 'playing' && !G.sandbox && G.dist >= G.cfg.target) levelUp();
+      if (G.phase === 'playing') levelDone();
     } else if (G.phase === 'finish') {
       G.speed = Math.max(0, G.speed - 300 * dt);
       const move = G.speed * dt;
@@ -596,14 +707,17 @@
         continue;
       }
 
-      if (p.state === 'failed' && p.reject > 0) {
-        const k = 1 - p.reject / 0.45;
-        SH.paint(ctx, p.shapeId, cx - k * 44, cy - k * 70, p.angleTarget + k * 1.5, {
-          fill: C.colors.piece,
-          stroke: C.colors.pieceDark,
-          lineWidth: 3,
-          alpha: 1 - k
-        });
+      /* отказ: яма мигает красным контуром */
+      if (p.reject > 0) {
+        const k = p.reject / 0.5;
+        ctx.globalAlpha = k * 0.9;
+        ctx.strokeStyle = '#C0392B';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([8, 6]);
+        SH.path(ctx, p.shapeId, cx, cy, 0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
       }
 
       /* дно ямы: почти чёрное, с лёгким светом снизу */
@@ -846,45 +960,82 @@
     });
   }
 
-  function drawPieces() {
-    if (G.phase !== 'playing' && G.phase !== 'paused' && G.phase !== 'finish') return;
-
-    for (const p of G.pits) {
-      if (p.state === 'flying') paintPiece(p.shapeId, p.fx, p.fy, p.angle, 1, 1);
-    }
-
+  function drawTray() {
+    if (!G.tray.length) return;
     if (G.phase !== 'playing' && G.phase !== 'paused') return;
-    const p = openPit();
-    if (!p) return;
 
-    const pos = piecePos();
-    const intro = p.intro > 0 ? p.intro / 0.34 : 0;
-    const sc = 1 - intro * 0.5;
-    const bob = Math.sin(G.time * 2.2) * 3.5;
+    const total = trayW();
+    const x = (C.W - total) / 2;
+    const pad = 14;
 
-    paintPiece(p.shapeId, pos.x, pos.y + bob, p.angle, sc, 1, 0.6 + Math.sin(G.time * 2.2) * 0.4);
-
-    /* подсказка-стрелка вниз */
-    const ay = pos.y + 58 + Math.sin(G.time * 3.2) * 3;
-    ctx.fillStyle = 'rgba(29,23,18,.45)';
-    ctx.beginPath();
-    ctx.moveTo(pos.x - 7, ay);
-    ctx.lineTo(pos.x + 7, ay);
-    ctx.lineTo(pos.x, ay + 9);
-    ctx.closePath();
+    roundRect(x - pad, TRAY.top - pad, total + pad * 2, TRAY.h + pad * 2, 26);
+    ctx.fillStyle = 'rgba(255,247,234,.74)';
     ctx.fill();
+    ctx.strokeStyle = 'rgba(29,23,18,.22)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
 
-    /* очередь следующих фигур */
-    const idx = G.pits.indexOf(p);
-    let shown = 0;
-    for (let i = idx + 1; i < G.pits.length && shown < 2; i++) {
-      const q = G.pits[i];
-      if (q.state !== 'open') continue;
-      const sx = pos.x + 78 + shown * 44;
-      const sy = pos.y + 12 + shown * 8;
-      paintPiece(q.shapeId, sx, sy, q.angleTarget, 0.34, 0.5 - shown * 0.14);
-      shown++;
+    for (let i = 0; i < G.tray.length; i++) {
+      const p = G.tray[i];
+      const c = slotCenter(i);
+      const active = G.sel === i && p.state === 'ready';
+
+      roundRect(c.x - TRAY.slotW / 2 + 4, c.y - TRAY.h / 2 + 4, TRAY.slotW - 8, TRAY.h - 8, 16);
+      ctx.setLineDash([6, 5]);
+      ctx.lineWidth = active ? 2.6 : 2;
+      ctx.strokeStyle = active ? 'rgba(228,87,46,.9)' : 'rgba(29,23,18,.16)';
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (p.state === 'empty' || p.state === 'drag') continue;
+
+      const sc = TRAY.piece * (p.state === 'reject' ? 1 : 0.72 + 0.28 * (1 - p.intro / 0.3));
+      const bob = p.state === 'ready' ? Math.sin(G.time * 2 + i * 0.9) * 2 : 0;
+      const py = p.state === 'reject' ? p.y : c.y + bob;
+
+      if (p.state === 'ready') {
+        ctx.globalAlpha = 0.18;
+        ctx.fillStyle = '#000';
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y + 34, 26, 6, 0, 0, TAU);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      paintPiece(p.shapeId, p.x, py, p.angle, sc, 1, active ? 0.35 : 0);
     }
+  }
+
+  /* призрак фигуры над ямой, куда её сейчас отпустят */
+  function drawGhost() {
+    if (!G.drag) return;
+    const p = G.drag.piece;
+    const pit = pitAt(p.x, p.y);
+    if (!pit) return;
+    const ok = pit.shapeId === p.shapeId && SH.fits(p.steps, p.shapeId);
+    SH.paint(ctx, p.shapeId, pit.x + pit.w / 2, C.groundY + pit.h / 2, p.steps * Math.PI / 2, {
+      fill: ok ? 'rgba(79,195,161,.5)' : 'rgba(228,87,46,.42)',
+      stroke: ok ? '#2E8B72' : '#A3300F',
+      lineWidth: 3.5
+    });
+  }
+
+  function drawDrag() {
+    if (!G.drag) return;
+    const p = G.drag.piece;
+    if (G.drag.y > C.groundY - 190) {
+      ctx.globalAlpha = 0.25;
+      ctx.strokeStyle = '#1d1712';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 7]);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y + 30);
+      ctx.lineTo(p.x, C.groundY - 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+    }
+    paintPiece(p.shapeId, p.x, p.y, p.angle, TRAY.grab, 1, 0.65);
   }
 
   function drawParticles() {
@@ -936,7 +1087,9 @@
     drawPits();
     drawFinishLine();
     drawRunner();
-    drawPieces();
+    drawTray();
+    drawGhost();
+    drawDrag();
     drawParticles();
     drawRipples();
   }
@@ -946,21 +1099,80 @@
   stage.addEventListener('pointerdown', function (e) {
     if (G.phase !== 'playing') return;
     if (e.target && e.target.closest && e.target.closest('button, a, .overlay')) return;
-    const p = rotateActive();
-    if (!p) return;
-    const rect = stage.getBoundingClientRect();
-    addRipple(
-      (e.clientX - rect.left) / rect.width * C.W,
-      (e.clientY - rect.top) / rect.height * C.H
-    );
+    const pt = toCanvas(e);
+    const i = trayHit(pt);
+    if (i < 0) {
+      addRipple(pt.x, pt.y);
+      return;
+    }
+    const p = G.tray[i];
+    p.state = 'drag';
+    p.x = pt.x;
+    p.y = pt.y;
+    G.sel = i;
+    G.drag = { piece: p, slot: i, x: pt.x, y: pt.y, sx: pt.x, sy: pt.y, moved: false };
+    stage.classList.add('dragging');
+    try { stage.setPointerCapture(e.pointerId); } catch (err) { /* не критично */ }
   }, { passive: true });
+
+  stage.addEventListener('pointermove', function (e) {
+    const d = G.drag;
+    if (!d) return;
+    const pt = toCanvas(e);
+    d.x = pt.x;
+    d.y = pt.y;
+    d.piece.x = pt.x;
+    d.piece.y = pt.y;
+    if (!d.moved && Math.hypot(pt.x - d.sx, pt.y - d.sy) > 12) d.moved = true;
+  }, { passive: true });
+
+  function endDrag(cancel) {
+    const d = G.drag;
+    if (!d) return;
+    G.drag = null;
+    stage.classList.remove('dragging');
+    const p = d.piece;
+    const c = slotCenter(d.slot);
+    if (cancel) {
+      p.state = 'ready';
+      p.x = c.x;
+      p.y = c.y;
+      return;
+    }
+    if (!d.moved) {
+      /* короткий тап — поворот на 90° */
+      p.state = 'ready';
+      p.x = c.x;
+      p.y = c.y;
+      rotatePiece(p);
+      return;
+    }
+    const pit = pitAt(p.x, p.y);
+    if (pit) placePiece(p, pit);
+    else returnPiece(p);
+  }
+
+  stage.addEventListener('pointerup', function () { endDrag(false); });
+  stage.addEventListener('pointercancel', function () { endDrag(true); });
 
   window.addEventListener('keydown', function (e) {
     if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
       if (G.phase === 'playing') {
         e.preventDefault();
-        rotateActive();
+        rotatePiece(G.tray[G.sel]);
       }
+    } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+      if (G.phase !== 'playing' || !G.tray.length) return;
+      e.preventDefault();
+      G.sel = (G.sel + (e.code === 'ArrowRight' ? 1 : G.tray.length - 1)) % G.tray.length;
+    } else if (e.code === 'Enter' || e.code === 'ArrowDown') {
+      if (G.phase !== 'playing') return;
+      e.preventDefault();
+      quickDrop();
+    } else if (/^Digit[1-9]$/.test(e.code)) {
+      if (G.phase !== 'playing') return;
+      const i = Number(e.code.slice(5)) - 1;
+      if (i < G.tray.length) G.sel = i;
     } else if (e.code === 'KeyP' || e.code === 'Escape') {
       if (G.phase === 'playing') {
         e.preventDefault();
@@ -975,6 +1187,17 @@
   function pause() {
     if (G.phase !== 'playing') return false;
     G.phase = 'paused';
+    stage.classList.remove('dragging');
+    G.drag = null;
+    for (let i = 0; i < G.tray.length; i++) {
+      const p = G.tray[i];
+      if (p.state === 'drag') {
+        const c = slotCenter(i);
+        p.state = 'ready';
+        p.x = c.x;
+        p.y = c.y;
+      }
+    }
     if (HOOKS.onPause) HOOKS.onPause(true, snapshot());
     return true;
   }
@@ -982,6 +1205,7 @@
   function resume() {
     if (G.phase !== 'paused') return false;
     G.phase = 'playing';
+    for (const p of G.tray) if (p.state === 'drag') p.state = 'ready';
     if (HOOKS.onPause) HOOKS.onPause(false, snapshot());
     return true;
   }
@@ -1010,7 +1234,6 @@
     sandbox(level) {
       start(level || 1);
       G.sandbox = true;
-      G.cfg = Object.assign({}, G.cfg, { target: 1e9 });
       return snapshot();
     },
     placePit(shapeId, steps, dx) {
@@ -1022,37 +1245,65 @@
         w: d.w,
         h: d.h,
         x: C.runnerX + (dx == null ? 320 : dx),
-        steps: steps || 0,
-        angle: (steps || 0) * Math.PI / 2,
-        angleTarget: (steps || 0) * Math.PI / 2,
         state: 'open',
-        intro: 0,
         reject: 0,
-        t: 0,
-        fx: 0,
-        fy: 0
+        pop: 0
       }];
-      G.activeId = G.pits[0].id;
+      G.pitTotal = 1;
+      G.patched = 0;
+      for (const q of G.tray) { q.state = 'ready'; q.rt = 0; }
+      if (!G.tray.some(p => p.shapeId === shapeId)) {
+        G.tray[0].shapeId = shapeId;
+        G.tray[0].steps = steps || 0;
+        G.tray[0].angleTarget = (steps || 0) * Math.PI / 2;
+        G.tray[0].angle = G.tray[0].angleTarget;
+      }
       return G.pits[0].id;
     },
-    rotate() { return rotateActive(); },
+    rotate(slot) { return rotatePiece(G.tray[slot == null ? G.sel : slot]); },
+    drop(slot, pitIndex) {
+      const p = G.tray[slot == null ? G.sel : slot];
+      const pit = G.pits[pitIndex == null ? 0 : pitIndex];
+      if (!p || !pit || p.state !== 'ready') return null;
+      return placePiece(p, pit);
+    },
+    solveNext() {
+      const pit = G.pits.find(q => q.state === 'open' && q.x > C.runnerX + 20);
+      if (!pit) return null;
+      const p = G.tray.find(q => q.shapeId === pit.shapeId && q.state === 'ready');
+      if (!p) return null;
+      let guard = 0;
+      while (!SH.fits(p.steps, p.shapeId) && guard++ < 4) p.steps = (p.steps + 1) % 4;
+      p.angleTarget = p.steps * Math.PI / 2;
+      return placePiece(p, pit);
+    },
+    tray() {
+      return G.tray.map(p => ({ shapeId: p.shapeId, steps: p.steps, state: p.state }));
+    },
+    slots() { return G.tray.map((_, i) => slotCenter(i)); },
+    pitXY(i) {
+      const p = G.pits[i];
+      return p ? { x: p.x + p.w / 2, y: C.groundY + p.h * 0.5, w: p.w, h: p.h } : null;
+    },
+    view() { return { w: C.W, h: C.H, groundY: C.groundY, trayTop: TRAY.top, trayH: TRAY.h }; },
     win() {
       if (G.phase !== 'playing') start(50);
       G.level = 50;
       finish();
     },
     state() {
-      const a = activePit();
       return {
         phase: G.phase,
         level: G.level,
         meters: Math.round(G.totalPx / C.pxPerMeter),
         patched: G.patched,
+        total: G.pitTotal,
         speed: Math.round(G.speed),
-        active: a ? a.shapeId : null,
-        steps: a ? a.steps : 0,
+        selected: G.sel,
+        dragging: !!G.drag,
+        tray: G.tray.map(p => ({ shapeId: p.shapeId, steps: p.steps, state: p.state })),
         pits: G.pits.map(p => ({
-          shapeId: p.shapeId, steps: p.steps, state: p.state, x: Math.round(p.x)
+          id: p.id, shapeId: p.shapeId, state: p.state, x: Math.round(p.x), w: p.w
         }))
       };
     }
@@ -1061,7 +1312,7 @@
   LB.Game = {
     start, toMenu, pause, resume,
     restart() { start(G.level); },
-    rotate: rotateActive,
+    rotate() { return rotatePiece(G.tray[G.sel]); },
     state: snapshot,
     hooks: HOOKS,
     debug,

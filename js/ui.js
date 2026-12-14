@@ -72,13 +72,13 @@
     lastGroup = group;
     if (group === 'a' && !seenTip('start')) {
       markTip('start');
-      setTimeout(() => tip('Бегун бежит сам. Тапни по фигуре — она повернётся на 90°.'), 900);
+      setTimeout(() => tip('Выбери фигуру в лотке и перетащи её в яму. Короткий тап по фигуре — поворот на 90°.'), 900);
     } else if (group === 'c' && !seenTip('rotate')) {
       markTip('rotate');
-      setTimeout(() => tip('Фигуры теперь повёрнуты! Тапни по фигуре, чтобы развернуть её.'), 700);
+      setTimeout(() => tip('Фигуры теперь повёрнуты! Тапни по фигуре, чтобы развернуть её, и перетащи в яму.'), 700);
     } else if (group === 'd' && !seenTip('complex')) {
       markTip('complex');
-      setTimeout(() => tip('Сложные формы. Сравни контур фигуры с ямой.'), 700);
+      setTimeout(() => tip('Сложные формы. Сравни контур фигуры с ямой и перетащи подходящую.'), 700);
     } else if (group === 'f' && !seenTip('final')) {
       markTip('final');
       setTimeout(() => tip('Финал! Семь форм и последний рывок.'), 700);
@@ -167,6 +167,14 @@
   });
 
   $('btnPause').addEventListener('click', () => GAME.pause());
+  $('btnExit').addEventListener('click', () => GAME.toMenu());
+  $('btnExitMenu').addEventListener('click', () => {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+    const info = document.querySelector('.info');
+    if (info && info.scrollIntoView) info.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   $('btnResume').addEventListener('click', () => GAME.resume());
   $('btnRestartPause').addEventListener('click', () => { hide(ovPause); GAME.restart(); });
   $('btnMenuPause').addEventListener('click', () => { hide(ovPause); GAME.toMenu(); });
@@ -270,10 +278,10 @@
     }
     $('goResult').textContent = s.meters + ' м · ' + s.patched + (s.patched === 1 ? ' латка' : ' латок');
     const hints = [
-      'Фигура не совпала с ямой. Попробуй ещё раз.',
-      'Не успел повернуть фигуру? Тапни по ней заранее.',
-      'Сравни контур фигуры с формой ямы.',
-      'Поворот — один тап. Четыре тапа возвращают фигуру в исходное положение.'
+      'Фигура не совпала с ямой — подходящая осталась в лотке.',
+      'Не успел перетащить? Смотри на ближайшую яму заранее.',
+      'Контур фигуры должен точно повторять форму ямы.',
+      'Тап по фигуре — поворот на 90°, перетаскивание — сброс в яму.'
     ];
     $('goHint').textContent = hints[Math.floor(Math.random() * hints.length)];
     hide(ovPause);

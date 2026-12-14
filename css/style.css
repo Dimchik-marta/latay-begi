@@ -62,7 +62,8 @@ kbd{
   box-shadow:0 30px 80px rgba(0,0,0,.55);
 }
 
-#game{display:block;width:100%;height:100%}
+#game{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+.stage.dragging #game{cursor:grabbing}
 
 /* ---------- hud ---------- */
 
@@ -292,6 +293,7 @@ kbd{
 .btn.big:hover{background:linear-gradient(180deg,#ff7a4b,#ef5f33)}
 .btn.big:active{box-shadow:0 .06em 0 var(--accent-dark)}
 .btn.ghost{background:rgba(255,255,255,.5);box-shadow:0 .25em 0 rgba(29,23,18,.35)}
+.btn.btn-small{padding:.42em 1em;font-size:.86em;letter-spacing:.03em;box-shadow:0 .2em 0 rgba(29,23,18,.28)}
 
 .menu-foot{
   display:flex;

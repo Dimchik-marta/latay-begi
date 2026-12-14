@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Латай-Беги — онлайн-игра: бегун, ямы и фигуры-заплатки</title>
-<meta name="description" content="Латай-Беги — бесплатная браузерная игра-раннер. Человечек бежит сам, а вы поворачиваете фигуры над головой и латаете ими ямы: 50 уровней, растущая скорость, сложные формы и финиш с салютом.">
+<meta name="description" content="Латай-Беги — бесплатная браузерная игра-раннер. Человечек бежит сам, а вы выбираете фигуру из лотка, поворачиваете её тапом и перетаскиваете в яму: 50 уровней, растущая скорость, сложные формы и финиш с салютом.">
 <meta name="keywords" content="игра раннер, браузерная игра, игра про бегуна, латай беги, фигуры, ямы, онлайн игра, бесплатная игра, runner game">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#12100d">
@@ -15,14 +15,14 @@
 <meta property="og:site_name" content="Латай-Беги">
 <meta property="og:locale" content="ru_RU">
 <meta property="og:title" content="Латай-Беги — игра-раннер про ямы и фигуры">
-<meta property="og:description" content="Бегун бежит сам. Поворачивай фигуры над головой и латай ямы. 50 уровней, растущая скорость, финиш и салют.">
+<meta property="og:description" content="Бегун бежит сам. Выбирай фигуру в лотке, поворачивай тапом и перетаскивай в яму. 50 уровней, растущая скорость, финиш и салют.">
 <meta property="og:url" content="https://dimchik-marta.github.io/latay-begi/">
 <meta property="og:image" content="https://dimchik-marta.github.io/latay-begi/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Латай-Беги — игра-раннер про ямы и фигуры">
-<meta name="twitter:description" content="Бегун бежит сам. Поворачивай фигуры над головой и латай ямы. 50 уровней и финиш с салютом.">
+<meta name="twitter:description" content="Бегун бежит сам. Выбирай фигуру в лотке, поворачивай тапом и перетаскивай в яму. 50 уровней и финиш с салютом.">
 <meta name="twitter:image" content="https://dimchik-marta.github.io/latay-begi/assets/og.png">
 
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -37,7 +37,7 @@
   "name": "Латай-Беги",
   "alternateName": "Latay-Begi",
   "url": "https://dimchik-marta.github.io/latay-begi/",
-  "description": "Бесплатная браузерная игра-раннер: человечек бежит сам, а игрок поворачивает фигуры над головой и латает ими ямы. 50 уровней с растущей скоростью и сложными формами.",
+  "description": "Бесплатная браузерная игра-раннер: человечек бежит сам, а игрок выбирает фигуру из лотка, поворачивает её тапом и перетаскивает в яму. 50 уровней с растущей скоростью и сложными формами.",
   "genre": ["Arcade", "Runner", "Puzzle"],
   "gamePlatform": ["Web browser", "Mobile web"],
   "applicationCategory": "Game",
@@ -58,7 +58,7 @@
     {
       "@type": "Question",
       "name": "Как играть в Латай-Беги?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Человечек бежит сам. Над его головой висит фигура для следующей ямы. Один тап или нажатие пробела поворачивает фигуру на 90 градусов. Когда бегун добегает до ямы, фигура автоматически падает в неё. Если форма совпала — яма залатана и бегун бежит дальше, если нет — он падает." }
+      "acceptedAnswer": { "@type": "Answer", "text": "Человечек бежит сам. Над его головой есть лоток с фигурами — их 3, 4, 5 или больше в зависимости от уровня. Игрок выбирает подходящую фигуру, тапом поворачивает её на 90 градусов, если нужно, и перетаскивает в яму. Если форма совпала — яма залатана и бегун бежит дальше, если нет — он падает." }
     },
     {
       "@type": "Question",
@@ -105,6 +105,9 @@
         <button class="icon-btn" id="btnFull" type="button" title="На весь экран" aria-label="На весь экран">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
         </button>
+        <button class="icon-btn" id="btnExit" type="button" title="Выход в меню" aria-label="Выход в меню">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"/><path d="m15 8 4 4-4 4"/><path d="M19 12H9"/></svg>
+        </button>
       </div>
     </div>
 
@@ -117,13 +120,14 @@
         <div class="brand">
           <span>ЛАТАЙ</span><span class="dash">—</span><span class="accent">БЕГИ</span>
         </div>
-        <p class="tagline">Бегун бежит сам. Ты поворачиваешь фигуры над головой и латаешь ими ямы — чтобы он не упал.</p>
+        <p class="tagline">Бегун бежит сам. Выбирай фигуру в лотке над головой, поворачивай её тапом и перетаскивай в яму — чтобы он не упал.</p>
         <div class="menu-actions">
           <button class="btn big" id="btnPlay" type="button">Играть</button>
           <div class="row">
             <button class="btn ghost" id="btnLevels" type="button">Уровни</button>
             <button class="btn ghost" id="btnHow" type="button">Как играть</button>
           </div>
+          <button class="btn ghost btn-small" id="btnExitMenu" type="button">Выход</button>
         </div>
         <div class="menu-foot">
           <span id="menuBest">Рекорд: —</span>
@@ -140,9 +144,10 @@
 
         <div class="howto" id="howto" hidden>
           <div class="howto-item"><span class="num">1</span><div><b>Бегун бежит сам.</b> Управлять бегом не нужно — только фигурами.</div></div>
-          <div class="howto-item"><span class="num">2</span><div><b>Тапни по фигуре</b> (или нажми <kbd>пробел</kbd>) — она повернётся на 90°.</div></div>
-          <div class="howto-item"><span class="num">3</span><div><b>Совпади с ямой.</b> Фигура должна повторять форму ямы. Тогда бегун пробежит по заплатке.</div></div>
-          <div class="howto-item"><span class="num">4</span><div><b>Не успел — упал.</b> Уровень начнётся заново, а открытые уровни останутся.</div></div>
+          <div class="howto-item"><span class="num">2</span><div><b>Выбери фигуру в лотке</b> над головой: на уровне их 3, 4, 5… в зависимости от сложности.</div></div>
+          <div class="howto-item"><span class="num">3</span><div><b>Тап по фигуре</b> (или <kbd>пробел</kbd>) — поворот на 90°.</div></div>
+          <div class="howto-item"><span class="num">4</span><div><b>Перетащи фигуру в яму.</b> Совпал контур — яма залатана, бегун бежит дальше.</div></div>
+          <div class="howto-item"><span class="num">5</span><div><b>Не успел — упал.</b> Уровень начнётся заново, а открытые уровни останутся.</div></div>
         </div>
       </div>
     </div>
@@ -155,7 +160,7 @@
           <button class="btn big" id="btnResume" type="button">Продолжить</button>
           <div class="row">
             <button class="btn ghost" id="btnRestartPause" type="button">Заново</button>
-            <button class="btn ghost" id="btnMenuPause" type="button">В меню</button>
+            <button class="btn ghost" id="btnMenuPause" type="button">Выход</button>
           </div>
         </div>
       </div>
@@ -170,7 +175,7 @@
         <div class="menu-actions">
           <button class="btn big" id="btnRetry" type="button">Ещё раз</button>
           <div class="row">
-            <button class="btn ghost" id="btnMenuOver" type="button">В меню</button>
+            <button class="btn ghost" id="btnMenuOver" type="button">Выход</button>
           </div>
         </div>
       </div>
@@ -185,7 +190,7 @@
         <div class="menu-actions">
           <button class="btn big" id="btnPlayAgain" type="button">Играть снова</button>
           <div class="row">
-            <button class="btn ghost" id="btnMenuFinish" type="button">В меню</button>
+            <button class="btn ghost" id="btnMenuFinish" type="button">Выход</button>
           </div>
         </div>
       </div>
@@ -218,7 +223,7 @@
   <section class="info-hero">
     <p class="eyebrow">Браузерная игра · раннер · головоломка</p>
     <h1>Латай-Беги — игра, где ямы латают фигурами</h1>
-    <p class="lead">Человечек бежит сам и не умеет прыгать. Впереди — ямы необычной формы: полукруг, треугольник, квадрат, трапеция, буква Г и другие. Над головой бегуна висит фигура-заплатка: поверни её одним тапом и попади точно в форму ямы. Совпало — бегун пробежит дальше, не совпало — упадёт.</p>
+    <p class="lead">Человечек бежит сам и не умеет прыгать. Впереди — ямы необычной формы: полукруг, треугольник, квадрат, трапеция, буква Г и другие. Над головой бегуна — лоток с фигурами-заплатками: выбери подходящую, поверни её тапом и перетащи в яму. Совпало — бегун пробежит дальше, не совпало — упадёт.</p>
     <p class="cta-line"><a class="text-link" href="./" id="playLink">Играть сейчас</a> — бесплатно, без установки и регистрации.</p>
   </section>
 
@@ -227,19 +232,23 @@
     <div class="cards">
       <article class="card">
         <h3>1. Бегун не слушается</h3>
-        <p>Он бежит вперёд с постоянной скоростью и не умеет прыгать. Всё, что зависит от игрока, — это фигура над его головой.</p>
+        <p>Он бежит вперёд с постоянной скоростью и не умеет прыгать. Всё, что зависит от игрока, — это фигуры в лотке над его головой.</p>
       </article>
       <article class="card">
-        <h3>2. Тап — поворот на 90°</h3>
-        <p>Тапни по фигуре или нажми <kbd>Пробел</kbd>. Каждый тап поворачивает её на четверть оборота. На телефоне тапать можно в любом месте экрана.</p>
+        <h3>2. Выбери фигуру из лотка</h3>
+        <p>Над бегуном висит набор фигур: на лёгких уровнях 3 вида, дальше 4, 5, 6 и 7. Подходящую к следующей яме выбираешь сам.</p>
       </article>
       <article class="card">
-        <h3>3. Форма должна совпасть</h3>
-        <p>Когда бегун добегает до ямы, фигура падает в неё. Если контур совпал с ямой — появится заплатка и бегун пробежит по ней.</p>
+        <h3>3. Тап — поворот на 90°</h3>
+        <p>Короткий тап по фигуре или <kbd>Пробел</kbd> поворачивает её на четверть оборота. С 20 уровня фигуры стартуют повёрнутыми.</p>
       </article>
       <article class="card">
-        <h3>4. Скорость растёт</h3>
-        <p>Каждый уровень — новая скорость, новые формы и всё меньше времени на раздумья. Ошибка не отбрасывает в самое начало: открытые уровни сохраняются.</p>
+        <h3>4. Перетащи фигуру в яму</h3>
+        <p>Схвати фигуру и брось её в яму. Если контур совпал — появится заплатка и бегун пробежит по ней. Не совпал — фигура вернётся в лоток, а яма останется открытой.</p>
+      </article>
+      <article class="card">
+        <h3>5. Скорость растёт</h3>
+        <p>Каждый уровень — чуть быстрее предыдущего, новые формы и всё меньше времени на раздумья. Ошибка не отбрасывает в самое начало: открытые уровни сохраняются.</p>
       </article>
     </div>
   </section>
@@ -251,9 +260,9 @@
       <table>
         <thead><tr><th>Уровни</th><th>Видов фигур</th><th>Что нового</th></tr></thead>
         <tbody>
-          <tr><td>1–9</td><td>3</td><td>Квадрат, треугольник, полукруг. Фигуры уже стоят правильно, ямы далеко друг от друга — время размяться.</td></tr>
+          <tr><td>1–9</td><td>3</td><td>Квадрат, треугольник, полукруг. В лотке три фигуры, поворачивать не нужно — ямы далеко друг от друга, скорость растёт с каждым уровнем.</td></tr>
           <tr><td>10–19</td><td>4</td><td>Добавляется трапеция. Скорость выше, расстояние между ямами меньше.</td></tr>
-          <tr><td>20–29</td><td>5</td><td>Добавляется форма буквой Г, а фигуры начинают появляться повёрнутыми — пора тапать.</td></tr>
+          <tr><td>20–29</td><td>5</td><td>Добавляется форма буквой Г, а фигуры в лотке начинают появляться повёрнутыми — пора тапать.</td></tr>
           <tr><td>30–39</td><td>5</td><td>Сложные формы: буква Г, Т, зигзаг, плюс и арка.</td></tr>
           <tr><td>40–49</td><td>6</td><td>Сложные формы плюс четверть круга, и все фигуры повёрнуты.</td></tr>
           <tr><td>50</td><td>7</td><td>Финальный уровень с косой формой. В конце — финиш, салют и секретная кнопка.</td></tr>
@@ -266,7 +275,7 @@
     <h2>Частые вопросы</h2>
     <details>
       <summary>Как играть в Латай-Беги?</summary>
-      <p>Человечек бежит сам. Над его головой висит фигура для следующей ямы. Один тап или нажатие пробела поворачивает фигуру на 90 градусов. Когда бегун добегает до ямы, фигура автоматически падает в неё. Если форма совпала — яма залатана, и бегун бежит дальше.</p>
+      <p>Человечек бежит сам. Над его головой — лоток с фигурами: 3, 4, 5 или больше в зависимости от уровня. Игрок выбирает подходящую фигуру, тапом поворачивает её на 90 градусов, если нужно, и перетаскивает в яму. Если форма совпала — яма залатана, и бегун бежит дальше.</p>
     </details>
     <details>
       <summary>Сколько уровней в игре?</summary>
